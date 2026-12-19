@@ -2,24 +2,32 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Enums\TicketPriority;
+use App\Jobs\TriageTicket;
+use App\Models\Ticket;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        Ticket::factory()->triaged(TicketPriority::Urgent)->create([
+            'requester' => 'Ops on-call',
+            'subject' => 'Checkout is down for EU customers',
         ]);
+        Ticket::factory()->triaged(TicketPriority::Low)->create([
+            'requester' => 'Priya',
+            'subject' => 'Feature question: export to CSV?',
+        ]);
+        Ticket::factory()->triaged()->create([
+            'requester' => 'Sam',
+            'subject' => 'Password reset email is slow',
+            'triaged_at' => now()->subDays(10),
+        ]);
+
+        // Left for the queue worker: these show as "new" until it runs.
+        foreach (['Invoice PDF has the wrong address', 'Urgent: cannot log in after update'] as $subject) {
+            TriageTicket::dispatch(Ticket::factory()->create(['subject' => $subject]));
+        }
     }
 }
